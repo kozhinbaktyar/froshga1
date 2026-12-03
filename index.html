@@ -151,7 +151,7 @@ const g=i=>document.getElementById(i),val=i=>g(i).value.trim(),num=i=>+g(i).valu
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(+n||0).toLocaleString('en-US'),money=n=>fmt(n)+' '+db.set.cur;
 const tz=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString(),today=()=>tz().slice(0,10);
-const nid=()=>db.seq++;
+let _lid=0;const nid=()=>(_lid=Math.max(_lid+1,Date.now()*1000+Math.floor(Math.random()*1000)));
 const P=i=>db.products.find(p=>p.id==i),C=i=>db.customers.find(p=>p.id==i),SP=i=>db.suppliers.find(p=>p.id==i);
 const net=s=>s.total-s.disc;
 const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
@@ -199,7 +199,7 @@ function goTab(t){S.tab=t;render();scrollTo(0,0)}
 
 /* ---------- barcode / OCR ---------- */
 let stream,scanOn,ocrGen=0,ocrP,ocrWarm=0;
-function warmOcr(){if(ocrWarm||S.ocr===false||!navigator.onLine||!['pos','prod','buy'].includes(S.tab))return;const n=navigator.connection;if(n&&(n.saveData||!/4g/.test(n.effectiveType||'4g')))return;ocrWarm=1;setTimeout(()=>getOcr().catch(()=>{ocrWarm=0}),1500)}
+function warmOcr(){if(ocrWarm||S.ocr===false||!navigator.onLine||!['pos','prod','buy'].includes(S.tab))return;const n=navigator.connection;if(n&&(n.saveData||!/4g/.test(n.effectiveType||'4g')))return;ocrWarm=1;setTimeout(()=>getOcr().catch(()=>{ocrWarm=0}),5000)}
 let zr;function stopScan(){scanOn=false;ocrGen++;try{zr&&zr.reset()}catch(e){}zr=null;stream&&stream.getTracks().forEach(t=>t.stop());stream=null}
 /* خوێنەری ژمارە (ژمارەی ئاسایش / سیریاڵ، 4 بۆ 15 ژمارە) */
 const loadJs=u=>new Promise((a,b)=>{const s=document.createElement('script');s.src=u;s.onload=a;s.onerror=b;document.head.appendChild(s)});
@@ -364,26 +364,73 @@ function saveFb(){const t=g('sfb').value.trim();if(t&&!parseCfg(t))return alert(
 function fbLogin(){cloud.login(val('fe'),g('fp').value).then(()=>syncNow()).catch(e=>alert('Firebase: '+e.message))}
 V.set=()=>`<div class="grid2"><div class="card"><h3>⚙ گشتی</h3><label><input id="sap" type="checkbox" style="width:auto" ${db.set.autoPrint?'checked':''}> چاپی خۆکاری وەسڵ دوای فرۆشتن</label>
 <h3 style="margin-top:16px">📲 ئاگادارکردنەوەی قەرزاران</h3><label>ڕۆژی ئاگادارکردنەوە</label><select id="srd">${DAYS.map((x,k)=>`<option value="${k}" ${db.set.rday==k?'selected':''}>${x}</option>`).join('')}</select><label>دەقی پەیام</label><textarea id="smsg" rows="5">${esc(db.set.msg)}</textarea><small>{name} ناوی کڕیار · {debt} قەرزی ماوە · {inst} قیستی مانگانە · {shop} ناوی دوکان</small><br><button class="pri" onclick="saveSet()">هەڵگرتن</button></div>
-<div class="card"><h3>💾 باکئەپ و گەڕاندنەوە</h3><p><small>هەموو داتا لەسەر ئامێرەکەتە و بەبێ ئینتەرنێت کار دەکات. باکئەپ بە بەردەوامی بگرە.<br>دوایین باکئەپ: <b>${db.lastBk||'هیچ'}</b></small></p><button class="pri" onclick="backup()">⬇ داگرتنی باکئەپ</button><label>گەڕاندنەوە لە فایلی باکئەپ</label><input type="file" accept=".json" onchange="restore(this.files[0])"></div></div>`;
+<div class="card"><h3>💾 باکئەپ و گەڕاندنەوە</h3><p><small>هەموو داتا لەسەر ئامێرەکەتە و بەبێ ئینتەرنێت کار دەکات. باکئەپ بە بەردەوامی بگرە.<br>دوایین باکئەپ: <b>${db.lastBk||'هیچ'}</b></small></p><button class="pri" onclick="backup()">⬇ داگرتنی باکئەپ</button><label>گەڕاندنەوە لە فایلی باکئەپ</label><input type="file" accept=".json" onchange="restore(this.files[0])"></div>${fbCard()}</div>`;
 function backup(){db.lastBk=today();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='arduexel-backup-'+today()+'.json';a.click();if(S.tab=='dash'||S.tab=='set')render()}
 function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.products||!d.users)throw 0;if(!confirm('داتای ئێستا دەگۆڕدرێت. بەردەوام؟'))return;db=d;migrate();save();S.user=null;render()}catch(e){alert('فایلی باکئەپ دروست نییە')}};r.readAsText(f)}
-let st;function queueSync(){clearTimeout(st);if(!db.set.sync&&!window.cloud)return;if(navigator.onLine)st=setTimeout(syncNow,3000);else db.pend=1}
-async function syncNow(m){if(window.cloud){try{await cloud.push();db.pend=0;localStorage.setItem(K,JSON.stringify(db));if(m)alert('داتا بۆ Firebase نێردرا ✓')}catch(e){db.pend=1;if(m)alert('Firebase: '+e.message)}return}if(!db.set.sync){if(m)alert('ناونیشانی سینک نەنووسراوە');return}try{const r=await fetch(db.set.sync,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)});if(!r.ok)throw 0;db.pend=0;localStorage.setItem(K,JSON.stringify(db));if(m)alert('سینک سەرکەوتوو بوو')}catch(e){db.pend=1;if(m)alert('سینک سەرکەوتوو نەبوو')}}
-addEventListener('online',()=>{S.user&&render();if(db.pend)syncNow()});addEventListener('offline',()=>S.user&&render());
+/* ---------- two-way sync (merge) ---------- */
+const BK='arduexel_base';let BL={};try{BL=JSON.parse(localStorage.getItem(BK))||{}}catch(e){}
+const rem={};
+const saveBL=()=>{try{localStorage.setItem(BK,JSON.stringify(BL))}catch(e){}};
+const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v=='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+const hsh=o=>{const s=canon(o);let x=5381;for(let i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))|0;return (x>>>0).toString(36)+'.'+s.length};
+const sortId=a=>a.slice().sort((x,y)=>x.id-y.id);
+const mkBL=(k,list)=>{const o={};list.forEach(r=>{o[r.id]=k=='products'?[hsh(r),canon(r)]:[hsh(r)]});return o};
+const fieldMerge=(b,l,r)=>{const o={};for(const f of new Set([...Object.keys(l),...Object.keys(r)])){const bb=canon(b[f]),ll=canon(l[f]),rr=canon(r[f]);o[f]=ll==rr?l[f]:ll==bb?r[f]:rr==bb?l[f]:l[f]}
+ if(typeof l.qty=='number'&&typeof r.qty=='number'&&typeof b.qty=='number')o.qty=r.qty+(l.qty-b.qty);return o};
+function merge3(k,B,local,remote){B=B||{};const L=new Map(local.filter(o=>o&&o.id!=null).map(o=>[o.id,o])),R=new Map(remote.filter(o=>o&&o.id!=null).map(o=>[o.id,o])),out=[];let collide=0;
+ for(const id of new Set([...L.keys(),...R.keys()])){const l=L.get(id),r=R.get(id),b=B[id];
+  if(l&&r){const hl=hsh(l),hr=hsh(r);
+   if(b&&hl!=b[0]&&hr!=b[0])out.push(k=='products'&&b[1]?fieldMerge(JSON.parse(b[1]),l,r):l);
+   else if(hl==hr)out.push(l);else if(!b){collide++;out.push(l)}
+   else{if(hl!=b[0])out.push(l);else out.push(r)}}
+  else if(l){if(!b||hsh(l)!=b[0])out.push(l)}
+  else if(r){if(!b||hsh(r)!=b[0])out.push(r)}}
+ return {list:sortId(out),collide}}
+async function syncCore(io){const res={changed:false,blocked:[]};
+ for(const k of CK){const B=BL[k],local=db[k].slice(),snap=new Map(local.map(o=>[o.id,hsh(o)]));
+  let rs=rem[k];if(rs===undefined){rs=await io.get(k);rem[k]=rs}
+  const remote=rs?JSON.parse(rs):[];
+  if(!B&&!remote.length&&!local.length){BL[k]={};continue}
+  const m=merge3(k,B,local,remote);
+  if(!B&&m.collide){res.blocked.push(k);continue}
+  let final=m.list;
+  if(canon(sortId(remote))!==canon(m.list)){final=await io.tx(k,rm=>merge3(k,B,local,rm).list);rem[k]=JSON.stringify(final)}
+  const cur=db[k],keep=new Set(),out=[];
+  for(const o of cur){const sh=snap.get(o.id);if(sh===undefined||hsh(o)!=sh){out.push(o);keep.add(o.id)}}
+  for(const o of final){if(keep.has(o.id))continue;if(snap.has(o.id)&&!cur.some(x=>x.id==o.id))continue;out.push(o)}
+  const fin=sortId(out);if(canon(fin)!==canon(sortId(cur))){db[k]=fin;res.changed=true}
+  BL[k]=mkBL(k,final)}
+ saveBL();return res}
+function refreshUI(){if(!S.user)return;S.cart=S.cart.filter(l=>P(l.pid));S.pl=S.pl.filter(l=>P(l.pid));const u=db.users.find(x=>x.id==S.user.id);if(!u){S.user=null;return render()}S.user=u;
+ const busy=()=>g('m').innerHTML||g('m2').innerHTML||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+ const go=n=>{if(!busy())render();else if(n>0)setTimeout(()=>go(n-1),3000)};go(5)}
+const FBN={products:'کاڵاکان',suppliers:'دابینکەران',customers:'کڕیاران',sales:'فرۆشتن',purchases:'کڕین',expenses:'خەرجی',payments:'پارەدان',users:'کارمەندان'};
+let syncing=0,syncAgain=0;
+let st;function queueSync(ms){clearTimeout(st);if(!db.set.sync&&!window.cloud)return;if(navigator.onLine)st=setTimeout(syncNow,ms||5000);else db.pend=1}
+async function syncNow(m){if(window.cloud){if(!window.fbUser){if(m)alert('سەرەتا لە ڕێکخستن ← Firebase بچۆ ژوورەوە');return}if(syncing){syncAgain=1;return}syncing=1;try{const r=await cloud.sync();if(r.changed||db.pend){db.pend=0;try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}if(r.changed)refreshUI();if(r.blocked.length)alert('ناکۆکی هەیە لە: '+r.blocked.map(k=>FBN[k]).join('، ')+' — لە ئامێری سەرەکی «ناردنی ڕەها» و لە ئەوی تر «هێنان» بکە (ڕێکخستن ← Firebase)');else if(m)alert('سینک تەواو بوو ✓')}catch(e){db.pend=1;if(m)alert('Firebase: '+e.message)}finally{syncing=0;if(syncAgain){syncAgain=0;queueSync(500)}}return}if(!db.set.sync){if(m)alert('ناونیشانی سینک نەنووسراوە');return}try{const r=await fetch(db.set.sync,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)});if(!r.ok)throw 0;db.pend=0;localStorage.setItem(K,JSON.stringify(db));if(m)alert('سینک سەرکەوتوو بوو')}catch(e){db.pend=1;if(m)alert('سینک سەرکەوتوو نەبوو')}}
+addEventListener('online',()=>{S.user&&render();if(db.pend)syncNow()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.fbUser)queueSync(300)});addEventListener('offline',()=>S.user&&render());
 render();
+async function cloudPush(){if(!window.cloud||!window.fbUser)return alert('سەرەتا بچۆ ژوورەوە');if(!confirm('داتای ئەم ئامێرە دەبێتە داتای سەرەکی و داتای Firebase دەگۆڕێت. بەردەوام؟'))return;try{await cloud.forcePush();alert('داتا نێردرا ✓')}catch(e){alert('Firebase: '+e.message)}}
+function fbCard(){const u=window.fbUser;return `<div class="card"><h3>☁ Firebase — هاوکاتکردنی ئامێرەکان</h3>${!window.cloud?'<p><small>Firebase ئامادە نییە (ئینتەرنێت پێویستە)</small></p>':u?`<p><small>چووییتە ژوورەوە وەک: <b dir="ltr">${esc(u.email||'')}</b></small></p><div class="bar"><button class="pri" onclick="syncNow(1)">🔄 سینک ئێستا</button><button onclick="cloud.logout()">دەرچوون</button></div><p><small>سینک خۆکارە. تەنها بۆ یەکەم جار، یان ئەگەر ناکۆکی هەبوو: لە ئامێری سەرەکی «ناردنی ڕەها» و لە ئەوی تر «هێنان» بکە.</small></p><div class="bar"><button onclick="cloudPush()">⬆ ناردنی ڕەها</button><button onclick="cloudPull()">⬇ هێنان</button></div><details><summary><small>Rules ی Firestore</small></summary><pre dir="ltr" style="white-space:pre-wrap;font-size:12px">${esc(RULES(u.uid))}</pre></details>`:`<label>ئیمەیڵ</label><input id="fe" type="email" dir="ltr"><label>وشەی نهێنی</label><input id="fp" type="password" dir="ltr"><button class="pri" style="margin-top:10px" onclick="fbLogin()">چوونەژوورەوە</button>`}<details style="margin-top:10px"><summary><small>Config ی Firebase (ئارەزوومەندانە)</small></summary><textarea id="sfb" rows="5" dir="ltr">${esc(db.set.fbc||'')}</textarea><button onclick="saveFb()">هەڵگرتنی config</button></details></div>`}
 const CK=['products','suppliers','customers','sales','purchases','expenses','payments','users'];
 async function cloudPull(){if(!window.cloud)return alert('Firebase ئامادە نییە (ئینتەرنێت پێویستە)');if(!confirm('داتای ئەم ئامێرە بە داتای Firebase دەگۆڕدرێت. بەردەوام؟'))return;
-try{const o=await cloud.pull();if(!o.products)return alert('هیچ داتایەک لە Firebase نییە');CK.forEach(k=>{if(o[k])db[k]=JSON.parse(o[k].data)});if(o.meta){const m=JSON.parse(o.meta.data);db.set=Object.assign(db.set,m.set);db.seq=Math.max(db.seq,m.seq)}migrate();save();S.user=null;render();alert('داتا هێنرا ✓')}catch(e){alert('Firebase: '+e.message)}}
+try{const o=await cloud.pull();if(!o.products)return alert('هیچ داتایەک لە Firebase نییە');CK.forEach(k=>{if(o[k])db[k]=JSON.parse(o[k].data)});if(o.meta){const m=JSON.parse(o.meta.data);db.set=Object.assign(db.set,m.set);db.seq=Math.max(db.seq,m.seq)}migrate();CK.forEach(k=>{BL[k]=mkBL(k,db[k]);if(o[k])rem[k]=o[k].data});saveBL();save();S.user=null;render();alert('داتا هێنرا ✓')}catch(e){alert('Firebase: '+e.message)}}
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,doc,setDoc,getDocs,collection} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,setDoc,getDoc,getDocs,collection,runTransaction,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const app=initializeApp(parseCfg(db.set.fbc)||{apiKey:"AIzaSyCuf_6tebOLgddWUsWjuz-QAY5zCRQDhxc",authDomain:"smart-attendance-system-db51a.firebaseapp.com",projectId:"smart-attendance-system-db51a",storageBucket:"smart-attendance-system-db51a.firebasestorage.app",messagingSenderId:"293108861060",appId:"1:293108861060:web:001a4e56d1e04c756b1ad1"});
 const fs=getFirestore(app),auth=getAuth(app),COL='arduexel_business';
-onAuthStateChanged(auth,u=>{window.fbUser=u;if(S.user&&S.tab=='set'&&!g('m').innerHTML)render()});
+let unsubSnap=null;
+onAuthStateChanged(auth,u=>{window.fbUser=u;
+ if(u&&!unsubSnap){unsubSnap=onSnapshot(collection(fs,COL),snap=>{let ch=0;snap.docChanges().forEach(c=>{const id=c.doc.id,d=c.doc.data().data;if(CK.includes(id)&&rem[id]!==d){rem[id]=d;ch=1}});if(ch)queueSync(800)},()=>{})}
+ else if(!u&&unsubSnap){unsubSnap();unsubSnap=null;for(const k in rem)delete rem[k]}
+ if(u)queueSync(500);
+ if(S.user&&S.tab=='set'&&!g('m').innerHTML)render()});
 window.cloud={
- async push(){const u=tz();await Promise.all([...CK.map(k=>setDoc(doc(fs,COL,k),{data:JSON.stringify(db[k]),updated:u})),setDoc(doc(fs,COL,'meta'),{data:JSON.stringify({set:db.set,seq:db.seq}),updated:u})])},
+ sync:()=>syncCore({get:async k=>{const s=await getDoc(doc(fs,COL,k));return s.exists()?s.data().data:null},tx:(k,fn)=>Promise.race([runTransaction(fs,async t=>{const ref=doc(fs,COL,k),s=await t.get(ref),out=fn(s.exists()?JSON.parse(s.data().data||'[]'):[]);t.set(ref,{data:JSON.stringify(out),updated:tz()});return out}),new Promise((_,r)=>setTimeout(()=>r(new Error('کات تەواو بوو — ئینتەرنێت خاوە')),20000))])}),
+ async forcePush(){const u=tz();await Promise.all([...CK.map(k=>setDoc(doc(fs,COL,k),{data:JSON.stringify(db[k]),updated:u})),setDoc(doc(fs,COL,'meta'),{data:JSON.stringify({set:db.set,seq:db.seq}),updated:u})]);CK.forEach(k=>{BL[k]=mkBL(k,db[k]);rem[k]=JSON.stringify(db[k])});saveBL()},
  async pull(){const r=await getDocs(collection(fs,COL)),o={};r.forEach(d=>o[d.id]=d.data());return o},
  login:(e,p)=>signInWithEmailAndPassword(auth,e,p),
  logout:()=>signOut(auth)
