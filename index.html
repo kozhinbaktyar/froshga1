@@ -169,7 +169,7 @@ const ICONS={
  rep:pp('M3 3v18h18','M18 17V9','M13 17V5','M8 17v-3'),
  usr:pp('M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z','m9 12 2 2 4-4'),
  set:pp('M20 7h-9','M14 17H5')+'<circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
- store:pp('m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7','M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8','M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4','M2 7h20','M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7'),
+ store:pp('m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7','M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8','M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4','M2 7h20','M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7'),
  sun:'<circle cx="12" cy="12" r="4"/>'+pp('M12 2v2','M12 20v2','m4.93 4.93 1.41 1.41','m17.66 17.66 1.41 1.41','M2 12h2','M20 12h2','m6.34 17.66-1.41 1.41','m19.07 4.93-1.41 1.41'),
  moon:pp('M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'),
  auto:'<circle cx="12" cy="12" r="10"/>'+pp('M12 18a6 6 0 0 0 0-12v12z')};
@@ -180,8 +180,8 @@ function applyTheme(){if(theme=='auto')document.documentElement.removeAttribute(
 function toggleTheme(){theme={auto:'light',light:'dark',dark:'auto'}[theme];try{localStorage.setItem(TH,theme)}catch(e){}applyTheme();render();alert('ڕووکار: '+THN[theme])}
 window.alert=m=>{m=String(m);const b=g('toasts');if(!b)return;const t=document.createElement('div'),ms=2600+Math.min(m.length*40,4000);t.className='toast'+(/✓/.test(m)?' ok':/نەبوو|هەڵە|نییە|بنووسە|پێویست|ناناسرێتەوە|نەدۆزرایەوە|بەس|هەڵبژێرە|کار نەکرد|ئاگاداری|Firebase:/.test(m)?' err':'');t.textContent=m;t.onclick=()=>t.remove();b.appendChild(t);setTimeout(()=>t.classList.add('out'),ms);setTimeout(()=>t.remove(),ms+350)};
 function render(){if(!S.user)S.user=db.users[0]||{id:1,name:'بەڕێوەبەر',role:'admin'};const tabs=ALL.filter(can);if(!can(S.tab))S.tab=tabs[0];saveSess();warmOcr();
-const on=navigator.onLine,stTxt=!on?'ئۆفڵاین':S.fbErr?'هەڵەی سینک':S.fbOk?'ئۆنلاین · سینک ✓':'ئۆنلاین';
-g('app').innerHTML=`<header><div class="brand"><span class="logo">${ic('store')}</span><div><b>${esc(db.set.shop)}</b><small>${DAYS[new Date().getDay()]} · ${today()}</small></div></div><span class="sp"></span><span class="pill ${on&&!S.fbErr?'':'off'}" title="${esc(S.fbErr||stTxt)}"><i></i><span>${stTxt}${db.pend?' · چاوەڕێی سینک':''}</span></span><button class="ic" title="ڕووکار: ${THN[theme]}" onclick="toggleTheme()">${ic(theme=='auto'?'auto':theme=='dark'?'moon':'sun')}</button><div class="me"><span class="av">${esc(String(S.user.name).trim().charAt(0)||'?')}</span><span>${esc(S.user.name)}</span></div></header><nav>${tabs.map(t=>`<a class="${t==S.tab?'on':''}" onclick="goTab('${t}')">${ic(t)}<span>${NAMES[t]}</span></a>`).join('')}</nav><main><h2 class="pg">${ic(S.tab)}${NAMES[S.tab]}</h2>${S.fbErr?`<div class="card" style="border-color:var(--r)"><b class="low">⚠ کێشەی پەیوەندی بە Firebase:</b> <small dir="ltr">${esc(S.fbErr)}</small><br><small>دڵنیابە لە Firebase Console ← Firestore ← Rules یاسای <code>allow read, write: if true;</code> بڵاو کراوەتەوە.</small></div>`:''}${V[S.tab]()}</main>`}
+const on=navigator.onLine,stTxt=!on?'ئۆفڵاین':S.fbErr?'هەڵەی سینک':S.fbOk?'ئۆنلاین · RTDB ✓':'ئۆنلاین';
+g('app').innerHTML=`<header><div class="brand"><span class="logo">${ic('store')}</span><div><b>${esc(db.set.shop)}</b><small>${DAYS[new Date().getDay()]} · ${today()}</small></div></div><span class="sp"></span><span class="pill ${on&&!S.fbErr?'':'off'}" title="${esc(S.fbErr||stTxt)}"><i></i><span>${stTxt}${db.pend?' · چاوەڕێی سینک':''}</span></span><button class="ic" title="ڕووکار: ${THN[theme]}" onclick="toggleTheme()">${ic(theme=='auto'?'auto':theme=='dark'?'moon':'sun')}</button><div class="me"><span class="av">${esc(String(S.user.name).trim().charAt(0)||'?')}</span><span>${esc(S.user.name)}</span></div></header><nav>${tabs.map(t=>`<a class="${t==S.tab?'on':''}" onclick="goTab('${t}')">${ic(t)}<span>${NAMES[t]}</span></a>`).join('')}</nav><main><h2 class="pg">${ic(S.tab)}${NAMES[S.tab]}</h2>${S.fbErr?`<div class="card" style="border-color:var(--r)"><b class="low">⚠ کێشەی پەیوەندی بە Realtime Database:</b> <small dir="ltr">${esc(S.fbErr)}</small><br><small>دڵنیابە لە Realtime Database ← Rules یاسای <code>".read": true, ".write": true</code> بڵاو کراوەتەوە.</small></div>`:''}${V[S.tab]()}</main>`}
 function goTab(t){S.tab=t;render();scrollTo(0,0)}
 
 /* ---------- barcode / OCR ---------- */
@@ -337,11 +337,11 @@ function saveUser(i){const o={name:val('un'),pin:val('up'),role:val('ur'),perms:
 
 /* ---------- settings / backup / sync ---------- */
 const parseCfg=t=>{const o={};String(t||'').replace(/(\w+)\s*:\s*["']([^"']*)["']/g,(_,k,v)=>o[k]=v);return o.apiKey&&o.projectId?o:null};
-const RULES=()=>`rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /arduexel_business/{doc} {
-      allow read, write: if true;
+const RULES=()=>`{
+  "rules": {
+    "arduexel_business": {
+      ".read": true,
+      ".write": true
     }
   }
 }`;
@@ -403,34 +403,64 @@ let st;function queueSync(ms){clearTimeout(st);if(!db.set.sync&&!window.cloud)re
 async function syncNow(m){if(window.cloud){if(syncing){syncAgain=1;return}syncing=1;try{const r=await cloud.sync();const hadErr=!!S.fbErr||!S.fbOk;S.fbErr='';S.fbOk=1;if(r.changed||db.pend){db.pend=0;try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}if(r.changed||hadErr)refreshUI();if(m)alert('سینک تەواو بوو ✓')}catch(e){db.pend=1;S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));refreshUI();if(m)alert('Firebase: '+S.fbErr)}finally{syncing=0;if(syncAgain){syncAgain=0;queueSync(500)}}return}if(!db.set.sync){if(m)alert('ناونیشانی سینک نەنووسراوە');return}try{const r=await fetch(db.set.sync,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)});if(!r.ok)throw 0;db.pend=0;localStorage.setItem(K,JSON.stringify(db));if(m)alert('سینک سەرکەوتوو بوو')}catch(e){db.pend=1;if(m)alert('سینک سەرکەوتوو نەبوو')}}
 addEventListener('online',()=>{render();syncNow()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.cloud)queueSync(300)});addEventListener('offline',()=>render());
 render();
-async function cloudPush(){if(!window.cloud)return alert('Firebase ئامادە نییە');if(!confirm('داتای ئەم ئامێرە دەبێتە داتای سەرەکی و داتای Firebase دەگۆڕێت. بەردەوام؟'))return;try{await cloud.forcePush();S.fbErr='';S.fbOk=1;render();alert('داتا نێردرا ✓')}catch(e){S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));render();alert('Firebase: '+S.fbErr)}}
-function fbCard(){return `<div class="card"><h3>☁ Firebase — هاوکاتکردنی ڕاستەوخۆ</h3>${!window.cloud?'<p><small>Firebase ئامادە نییە (ئینتەرنێت پێویستە)</small></p>':`<p><small>چالاکە بەبێ چوونەژوورەوەی ئەکاونت — لە هەر شوێنێک بکرێتەوە ڕاستەوخۆ داتاکان دەهێنێت و دەینێرێت.</small></p>${S.fbErr?`<p class="low"><small dir="ltr">هەڵە: ${esc(S.fbErr)}</small></p>`:S.fbOk?'<p style="color:var(--g)"><small>پەیوەندی بە Firestore سەرکەوتووە ✓</small></p>':''}<div class="bar"><button class="pri" onclick="syncNow(1)">🔄 سینک ئێستا</button></div><details><summary><small>پێشکەوتوو</small></summary><div class="bar"><button onclick="cloudPush()">⬆ ناردنی ڕەها</button><button onclick="cloudPull()">⬇ هێنان</button></div></details><details><summary><small>Rules ی Firestore</small></summary><pre dir="ltr" style="white-space:pre-wrap;font-size:12px">${esc(RULES())}</pre></details>`}<details style="margin-top:10px"><summary><small>Config ی Firebase (ئارەزوومەندانە)</small></summary><textarea id="sfb" rows="5" dir="ltr">${esc(db.set.fbc||'')}</textarea><button onclick="saveFb()">هەڵگرتنی config</button></details></div>`}
+async function cloudPush(){if(!window.cloud)return alert('Firebase ئامادە نییە');if(!confirm('داتای ئەم ئامێرە دەبێتە داتای سەرەکی و داتای Realtime Database دەگۆڕێت. بەردەوام؟'))return;try{await cloud.forcePush();S.fbErr='';S.fbOk=1;render();alert('داتا نێردرا ✓')}catch(e){S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));render();alert('Firebase: '+S.fbErr)}}
+function fbCard(){return `<div class="card"><h3>☁ Realtime Database — هاوکاتکردنی ڕاستەوخۆ</h3>${!window.cloud?'<p><small>Firebase ئامادە نییە (ئینتەرنێت پێویستە)</small></p>':`<p><small>بەستراوەتەوە بە Realtime Database (بەبێ چوونەژوورەوەی ئەکاونت) — لە هەر شوێنێک بکرێتەوە ڕاستەوخۆ پیشانی دەدات و سینک دەکات.</small></p>${S.fbErr?`<p class="low"><small dir="ltr">هەڵە: ${esc(S.fbErr)}</small></p>`:S.fbOk?'<p style="color:var(--g)"><small>پەیوەندی بە Realtime Database سەرکەوتووە ✓</small></p>':''}<div class="bar"><button class="pri" onclick="syncNow(1)">🔄 سینک ئێستا</button></div><details><summary><small>پێشکەوتوو</small></summary><div class="bar"><button onclick="cloudPush()">⬆ ناردنی ڕەها</button><button onclick="cloudPull()">⬇ هێنان</button></div></details><details><summary><small>Rules ی Realtime Database</small></summary><pre dir="ltr" style="white-space:pre-wrap;font-size:12px">${esc(RULES())}</pre></details>`}<details style="margin-top:10px"><summary><small>Config ی Firebase (ئارەزوومەندانە)</small></summary><textarea id="sfb" rows="5" dir="ltr">${esc(db.set.fbc||'')}</textarea><button onclick="saveFb()">هەڵگرتنی config</button></details></div>`}
 const CK=['products','suppliers','customers','sales','purchases','expenses','payments','users'];
-async function cloudPull(){if(!window.cloud)return alert('Firebase ئامادە نییە (ئینتەرنێت پێویستە)');if(!confirm('داتای ئەم ئامێرە بە داتای Firebase دەگۆڕدرێت. بەردەوام؟'))return;
-try{const o=await cloud.pull();if(!o.products)return alert('هیچ داتایەک لە Firebase نییە');CK.forEach(k=>{if(o[k])db[k]=JSON.parse(o[k].data)});if(o.meta){const m=JSON.parse(o.meta.data);db.set=Object.assign(db.set,m.set);db.seq=Math.max(db.seq,m.seq)}migrate();CK.forEach(k=>{BL[k]=mkBL(k,db[k]);if(o[k])rem[k]=o[k].data});saveBL();save();S.fbErr='';S.fbOk=1;render();alert('داتا هێنرا ✓')}catch(e){S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));render();alert('Firebase: '+S.fbErr)}}
+async function cloudPull(){if(!window.cloud)return alert('Firebase ئامادە نییە (ئینتەرنێت پێویستە)');if(!confirm('داتای ئەم ئامێرە بە داتای Realtime Database دەگۆڕدرێت. بەردەوام؟'))return;
+try{const o=await cloud.pull();if(!o||!o.products)return alert('هیچ داتایەک لە Realtime Database نییە');CK.forEach(k=>{if(o[k])db[k]=JSON.parse(o[k].data)});if(o.meta){const m=JSON.parse(o.meta.data);db.set=Object.assign(db.set,m.set);db.seq=Math.max(db.seq,m.seq)}migrate();CK.forEach(k=>{BL[k]=mkBL(k,db[k]);if(o[k])rem[k]=o[k].data});saveBL();save();S.fbErr='';S.fbOk=1;render();alert('داتا هێنرا ✓')}catch(e){S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));render();alert('Firebase: '+S.fbErr)}}
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,doc,setDoc,getDoc,getDocs,collection,runTransaction,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const app=initializeApp(parseCfg(db.set.fbc)||{apiKey:"AIzaSyCuf_6tebOLgddWUsWjuz-QAY5zCRQDhxc",authDomain:"smart-attendance-system-db51a.firebaseapp.com",projectId:"smart-attendance-system-db51a",storageBucket:"smart-attendance-system-db51a.firebasestorage.app",messagingSenderId:"293108861060",appId:"1:293108861060:web:001a4e56d1e04c756b1ad1"});
-const fs=getFirestore(app),COL='arduexel_business';
-onSnapshot(collection(fs,COL),snap=>{
+import {getDatabase,ref,set,get,runTransaction,onChildAdded,onChildChanged,onChildRemoved} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const defCfg={
+ apiKey:"AIzaSyCuf_6tebOLgddWUsWjuz-QAY5zCRQDhxc",
+ authDomain:"smart-attendance-system-db51a.firebaseapp.com",
+ databaseURL:"https://smart-attendance-system-db51a-default-rtdb.europe-west1.firebasedatabase.app",
+ projectId:"smart-attendance-system-db51a",
+ storageBucket:"smart-attendance-system-db51a.firebasestorage.app",
+ messagingSenderId:"293108861060",
+ appId:"1:293108861060:web:001a4e56d1e04c756b1ad1"
+};
+const cfg=Object.assign({},defCfg,parseCfg(db.set.fbc)||{});
+if(!cfg.databaseURL)cfg.databaseURL=`https://${cfg.projectId}-default-rtdb.europe-west1.firebasedatabase.app`;
+const app=initializeApp(cfg);
+const rtdb=getDatabase(app),COL='arduexel_business';
+const onCh=snap=>{
  const hadErr=!!S.fbErr||!S.fbOk;S.fbErr='';S.fbOk=1;
- let ch=0;
- snap.docChanges().forEach(c=>{
-  const id=c.doc.id,d=c.doc.data().data;
-  if(CK.includes(id)&&rem[id]!==d){rem[id]=d;ch=1}
- });
- if(ch)queueSync(200);
+ const id=snap.key,val=snap.val(),d=val&&val.data!=null?val.data:null;
+ if(CK.includes(id)&&d!=null&&rem[id]!==d){rem[id]=d;queueSync(200)}
  else if(hadErr)refreshUI();
-},e=>{
+};
+const onEr=e=>{
  S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));
  refreshUI();
-});
+};
+onChildAdded(ref(rtdb,COL),onCh,onEr);
+onChildChanged(ref(rtdb,COL),onCh,onEr);
+onChildRemoved(ref(rtdb,COL),snap=>{if(CK.includes(snap.key)){delete rem[snap.key];queueSync(200)}},onEr);
 window.cloud={
- sync:()=>syncCore({get:async k=>{const s=await getDoc(doc(fs,COL,k));return s.exists()?s.data().data:null},tx:(k,fn)=>Promise.race([runTransaction(fs,async t=>{const ref=doc(fs,COL,k),s=await t.get(ref),out=fn(s.exists()?JSON.parse(s.data().data||'[]'):[]);t.set(ref,{data:JSON.stringify(out),updated:tz()});return out}),new Promise((_,r)=>setTimeout(()=>r(new Error('کات تەواو بوو — ئینتەرنێت خاوە')),20000))])}),
- async forcePush(){const u=tz();await Promise.all([...CK.map(k=>setDoc(doc(fs,COL,k),{data:JSON.stringify(db[k]),updated:u})),setDoc(doc(fs,COL,'meta'),{data:JSON.stringify({set:db.set,seq:db.seq}),updated:u})]);CK.forEach(k=>{BL[k]=mkBL(k,db[k]);rem[k]=JSON.stringify(db[k])});saveBL()},
- async pull(){const r=await getDocs(collection(fs,COL)),o={};r.forEach(d=>o[d.id]=d.data());return o}
+ sync:()=>syncCore({
+  get:async k=>{const s=await get(ref(rtdb,COL+'/'+k));const v=s.val();return v&&v.data!=null?v.data:null},
+  tx:(k,fn)=>Promise.race([
+   runTransaction(ref(rtdb,COL+'/'+k),cur=>{
+    const arr=cur&&cur.data?JSON.parse(cur.data||'[]'):[];
+    const out=fn(arr);
+    return {data:JSON.stringify(out),updated:tz()};
+   }).then(r=>r.snapshot.val().data),
+   new Promise((_,r)=>setTimeout(()=>r(new Error('کات تەواو بوو — ئینتەرنێت خاوە')),20000))
+  ])
+ }),
+ async forcePush(){
+  const u=tz(),jobs=CK.map(k=>set(ref(rtdb,COL+'/'+k),{data:JSON.stringify(db[k]),updated:u}));
+  jobs.push(set(ref(rtdb,COL+'/meta'),{data:JSON.stringify({set:db.set,seq:db.seq}),updated:u}));
+  await Promise.all(jobs);
+  CK.forEach(k=>{BL[k]=mkBL(k,db[k]);rem[k]=JSON.stringify(db[k])});
+  saveBL();
+ },
+ async pull(){
+  const s=await get(ref(rtdb,COL));
+  return s.val()||{};
+ }
 };
 syncNow();
 </script></body></html>
