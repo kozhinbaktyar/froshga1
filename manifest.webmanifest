@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "ARDUEXEL BUSINESS",
+  "short_name": "ARDUEXEL",
+  "description": "سیستەمی بەڕێوەبردنی فرۆشتن و کۆگا",
+  "lang": "ckb",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f5fb",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
