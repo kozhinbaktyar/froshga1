@@ -130,7 +130,9 @@ const NAMES={dash:'داشبۆرد',pos:'فرۆشتن',prod:'کاڵاکان',buy:
 const ROLES={admin:['بەڕێوەبەر',ALL],cashier:['کاشێر',['pos','cust']],stock:['کۆگاوان',['dash','prod','buy']],acc:['ژمێریار',['dash','exp','rep','cust']]};
 let db=null;try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
 db=db||{products:[],suppliers:[],customers:[],sales:[],purchases:[],expenses:[],payments:[],users:[{id:1,name:'بەڕێوەبەر',pin:'1234',role:'admin'}],set:{shop:'ARDUEXEL BUSINESS',cur:'IQD',sync:''},seq:2};
-const DEFMSG='سڵاو {name}، ئەمە بیرخستنەوەیەکی دۆستانەیە لە {shop}.\nقەرزی ماوەت: {debt}{inst}\nسوپاس بۆ هاوکاریت.';
+const DEFMSG='سڵاو {name}، ئەمە بیرخستنەوەیەکی دۆستانەیە لە {shop}.
+قەرزی ماوەت: {debt}{inst}
+سوپاس بۆ هاوکاریت.';
 const DAYS=['یەکشەممە','دووشەممە','سێشەممە','چوارشەممە','پێنجشەممە','هەینی','شەممە'];
 function migrate(){db.set=Object.assign({rday:4,msg:DEFMSG,autoPrint:1,fbc:''},db.set);db.remind=db.remind||{}}migrate();
 const S={user:db.users[0]||{id:1,name:'بەڕێوەبەر',role:'admin'},tab:'dash',cart:[],disc:0,paid:'',cid:0,inst:0,pl:[],psup:0,fbErr:'',fbOk:0};const V={};
@@ -191,7 +193,7 @@ let zr;function stopScan(){scanOn=false;ocrGen++;try{zr&&zr.reset()}catch(e){}zr
 const loadJs=u=>new Promise((a,b)=>{const s=document.createElement('script');s.src=u;s.onload=a;s.onerror=b;document.head.appendChild(s)});
 function getOcr(){return ocrP=ocrP||(async()=>{if(!window.Tesseract)await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');const w=await Tesseract.createWorker('eng');await w.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'7'});return w})().catch(e=>{ocrP=null;throw e})}
 function frameCrop(v){const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const cw=w*.84,ch=h*.24,k=Math.min(1,800/cw),c=document.createElement('canvas');c.width=cw*k;c.height=ch*k;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.8)';x.drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,c.width,c.height);return c}
-const pickNum=t=>(String(t).replace(/[ \t]/g,'').match(/\d{4,15}/g)||[]).sort((a,b)=>b.length-a.length)[0]||'';
+const pickNum=t=>(String(t).replace(/[ 	]/g,'').match(/\d{4,15}/g)||[]).sort((a,b)=>b.length-a.length)[0]||'';
 async function ocrLoop(){const my=++ocrGen,st=t=>{const o=g('on');if(o&&my==ocrGen)o.innerHTML=t};let w;
  st('<small>خەریکی ئامادەکردنی خوێنەری ژمارەیە...</small>');
  try{w=await getOcr()}catch(e){st('<small>خوێنەری ژمارە ئامادە نەبوو — بۆ یەکەم جار ئینتەرنێت پێویستە</small>');return}
@@ -219,12 +221,25 @@ const waOpen=(p,t)=>window.open('https://wa.me/'+waNum(p)+'?text='+encodeURIComp
 const instOf=i=>sum(db.sales.filter(s=>s.cid==i&&s.inst>0&&net(s)>s.paid),s=>Math.ceil((net(s)-s.paid)/s.inst));
 const debtors=()=>db.customers.filter(c=>custBal(c.id)>0);
 const isRday=()=>new Date().getDay()==db.set.rday;
-function remindMsg(c){const b=custBal(c.id),m=instOf(c.id);return db.set.msg.replace(/{name}/g,c.name).replace(/{shop}/g,db.set.shop).replace(/{debt}/g,money(b)).replace(/{inst}/g,m?'\nقیستی مانگانە: '+money(Math.min(m,b)):'')}
+function remindMsg(c){const b=custBal(c.id),m=instOf(c.id);return db.set.msg.replace(/{name}/g,c.name).replace(/{shop}/g,db.set.shop).replace(/{debt}/g,money(b)).replace(/{inst}/g,m?'
+قیستی مانگانە: '+money(Math.min(m,b)):'')}
 function remind(i){const c=C(i);if(!waNum(c.phone)&&!confirm('ژمارەی تەلەفۆنی '+c.name+' نەنووسراوە یان دروست نییە. واتسئەپ بکرێتەوە و خۆت کەسەکە هەڵبژێریت؟'))return;waOpen(c.phone,remindMsg(c));db.remind[i]=today();save();const r=g('rl');if(r)r.innerHTML=remindList()}
 function remindList(){const d=debtors();return d.length?tb(['کڕیار','قەرز','',''],d.map(c=>`<tr><td>${esc(c.name)}${waNum(c.phone)?'':' <small class="low">(ژمارە نییە)</small>'}</td><td class="low">${fmt(custBal(c.id))}</td><td>${db.remind[c.id]==today()?'✓ نێردرا':db.remind[c.id]?'<small>دوایین: '+db.remind[c.id]+'</small>':''}</td><td><button onclick="remind(${c.id})">📲 واتسئەپ</button></td></tr>`)):'<p>هیچ قەرزارێک نییە ✓</p>'}
 const remindCard=()=>`<div class="card" style="border-color:var(--g)"><h3>📲 ئەمڕۆ ${DAYS[db.set.rday]}یە — ئاگادارکردنەوەی قەرزاران</h3><small>هەر دوگمەیەک واتسئەپ بە پەیامی ئامادەوە دەکاتەوە، تەنها «ناردن» دابگرە.</small><div id="rl">${remindList()}</div></div>`;
 const remindDlg=()=>dlg(`<h3>📲 ئاگادارکردنەوەی قەرزاران</h3><div id="rl">${remindList()}</div><button onclick="cls()" style="margin-top:8px">داخستن</button>`);
-function saleText(s){const c=C(s.cid);return `${db.set.shop}\nوەسڵ #${s.no} — ${s.date.slice(0,16).replace('T',' ')}\n${c?'کڕیار: '+c.name+'\n':''}——————\n${s.items.map(i=>`${i.name}  ${i.qty}×${fmt(i.price)} = ${fmt(i.qty*i.price)}${i.sn?'\n  SN: '+i.sn:''}`).join('\n')}\n——————\n${s.disc?'داشکاندن: '+money(s.disc)+'\n':''}کۆ: ${money(net(s))}\nدراو: ${money(s.paid)}${net(s)>s.paid?'\nماوە (قەرز): '+money(net(s)-s.paid):''}\nسوپاس بۆ کڕینتان`}
+function saleText(s){const c=C(s.cid);return `${db.set.shop}
+وەسڵ #${s.no} — ${s.date.slice(0,16).replace('T',' ')}
+${c?'کڕیار: '+c.name+'
+':''}——————
+${s.items.map(i=>`${i.name}  ${i.qty}×${fmt(i.price)} = ${fmt(i.qty*i.price)}${i.sn?'
+  SN: '+i.sn:''}`).join('
+')}
+——————
+${s.disc?'داشکاندن: '+money(s.disc)+'
+':''}کۆ: ${money(net(s))}
+دراو: ${money(s.paid)}${net(s)>s.paid?'
+ماوە (قەرز): '+money(net(s)-s.paid):''}
+سوپاس بۆ کڕینتان`}
 function waSale(i){const s=db.sales.find(x=>x.id==i),c=C(s.cid);waOpen(c&&c.phone,saleText(s))}
 function doneDlg(i){const s=db.sales.find(x=>x.id==i);dlg(`<h3>✔ وەسڵ #${s.no} تەواو بوو</h3><p>کۆ: <b>${money(net(s))}</b>${net(s)>s.paid?'<br>قەرز: <b class="low">'+money(net(s)-s.paid)+'</b>':''}</p><div class="bar"><button class="pri" onclick="printSale(${i})">🖨 چاپ</button><button onclick="waSale(${i})">📲 ناردن بە واتسئەپ</button><button onclick="cls()">داخستن</button></div>`)}
 
@@ -241,7 +256,10 @@ s.items.forEach((it,k)=>{const sn=[...document.querySelectorAll('.rs:checked')].
 if(!confirm('گەڕاندنەوە تۆمار بکرێت؟'))return;const old=net(s),log={date:tz(),by:S.user.name,items:[]};
 r.forEach(({k,q,sn})=>{const it=s.items[k],p=P(it.pid);if(p)p.qty+=q;it.qty-=q;s.total-=q*it.price;if(sn.length)it.sn=snList(it).filter(n=>!sn.includes(n)).join(', ');log.items.push({pid:it.pid,name:it.name,qty:q,price:it.price,sn:sn.join(', ')})});
 s.items=s.items.filter(it=>it.qty>0);s.disc=Math.min(s.disc,s.total);const refund=Math.max(0,s.paid-net(s));s.paid-=refund;log.amt=old-net(s);log.refund=refund;(s.ret=s.ret||[]).push(log);save();cls();render();
-alert('گەڕاندنەوە تۆمار کرا ✓\nبڕی گەڕاوە: '+money(log.amt)+(refund?'\nپارە بدەرەوە بە کڕیار: '+money(refund):'')+(log.amt>refund?'\nلە قەرزی کڕیار کەم کرایەوە: '+money(log.amt-refund):''))}
+alert('گەڕاندنەوە تۆمار کرا ✓
+بڕی گەڕاوە: '+money(log.amt)+(refund?'
+پارە بدەرەوە بە کڕیار: '+money(refund):'')+(log.amt>refund?'
+لە قەرزی کڕیار کەم کرایەوە: '+money(log.amt-refund):''))}
 
 /* ---------- backup reminder ---------- */
 const bkDays=()=>db.lastBk?Math.round((Date.parse(today())-Date.parse(db.lastBk))/864e5):null;
@@ -376,19 +394,20 @@ function reidLocal(k,a,b){
  if(k=='products'){[...db.sales,...db.purchases].forEach(s=>(s.items||[]).forEach(i=>{if(i.pid==a)i.pid=b}));S.cart.forEach(l=>{if(l.pid==a)l.pid=b});S.pl.forEach(l=>{if(l.pid==a)l.pid=b})}
  if(k=='customers'){db.sales.forEach(s=>{if(s.cid==a)s.cid=b});db.payments.forEach(p=>{if(p.k=='c'&&p.o==a)p.o=b});if(S.cid==a)S.cid=b}
  if(k=='suppliers'){db.purchases.forEach(s=>{if(s.sid==a)s.sid=b});db.payments.forEach(p=>{if(p.k=='s'&&p.o==a)p.o=b});if(S.psup==a)S.psup=b}}
+const toArr=v=>{if(Array.isArray(v))return v;if(typeof v=='string')try{v=JSON.parse(v)}catch(e){return[]}return Array.isArray(v)?v:(v&&typeof v=='object'?Object.values(v):[])};
 async function syncCore(io){const res={changed:false,blocked:[]};
  for(const k of CK){if(BL[k])continue;let rs=rem[k];if(rs===undefined){rs=await io.get(k);rem[k]=rs}
-  const remote=rs?JSON.parse(rs):[];if(!remote.length||!db[k].length)continue;const R=new Map(remote.map(o=>[o.id,o]));
+  const remote=toArr(rs);if(!remote.length||!db[k].length)continue;const R=new Map(remote.map(o=>[o.id,o]));
   db[k].forEach((l,i)=>{const r=R.get(l.id);if(!r||hsh(l)==hsh(r))return;res.changed=true;
    if(SAMEK[k](l)==SAMEK[k](r))db[k][i]=JSON.parse(JSON.stringify(r));
    else{const a=l.id,b=nid();l.id=b;reidLocal(k,a,b)}})}
  for(const k of CK){const B=BL[k],local=db[k].slice(),snap=new Map(local.map(o=>[o.id,hsh(o)]));
   let rs=rem[k];if(rs===undefined){rs=await io.get(k);rem[k]=rs}
-  const remote=rs?JSON.parse(rs):[];
+  const remote=toArr(rs);
   if(!B&&!remote.length&&!local.length){BL[k]={};continue}
   const m=merge3(k,B,local,remote);
   let final=m.list;
-  if(canon(sortId(remote))!==canon(m.list)){final=await io.tx(k,rm=>merge3(k,B,local,rm).list);rem[k]=JSON.stringify(final)}
+  if(canon(sortId(remote))!==canon(m.list)){final=await io.tx(k,rm=>merge3(k,B,local,toArr(rm)).list);rem[k]=JSON.stringify(final)}
   const cur=db[k],keep=new Set(),out=[];
   for(const o of cur){const sh=snap.get(o.id);if(sh===undefined||hsh(o)!=sh){out.push(o);keep.add(o.id)}}
   for(const o of final){if(keep.has(o.id))continue;if(snap.has(o.id)&&!cur.some(x=>x.id==o.id))continue;out.push(o)}
@@ -443,7 +462,9 @@ window.cloud={
   get:async k=>{const s=await get(ref(rtdb,COL+'/'+k));const v=s.val();return v&&v.data!=null?v.data:null},
   tx:(k,fn)=>Promise.race([
    runTransaction(ref(rtdb,COL+'/'+k),cur=>{
-    const arr=cur&&cur.data?JSON.parse(cur.data||'[]'):[];
+    let raw=cur&&cur.data!=null?cur.data:cur;
+    if(typeof raw=='string')try{raw=JSON.parse(raw)}catch(e){raw=[]}
+    const arr=Array.isArray(raw)?raw:(raw&&typeof raw=='object'?Object.values(raw):[]);
     const out=fn(arr);
     return {data:JSON.stringify(out),updated:tz()};
    }).then(r=>r.snapshot.val().data),
