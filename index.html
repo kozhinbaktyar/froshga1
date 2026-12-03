@@ -104,14 +104,6 @@ td input{margin:0;padding:6px 8px}
 .toast{background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:14px;box-shadow:0 12px 30px #0003;white-space:pre-line;animation:up .2s;transition:opacity .3s,transform .3s;pointer-events:auto;font-weight:500}
 .toast.ok{background:#059669;color:#fff}.toast.err{background:#dc2626;color:#fff}
 .toast.out{opacity:0;transform:translateY(-8px)}
-/* login */
-.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 15% 10%,color-mix(in srgb,var(--b2) 28%,transparent),transparent 45%),radial-gradient(circle at 85% 90%,color-mix(in srgb,var(--b1) 28%,transparent),transparent 45%),var(--bg)}
-.login .card{width:100%;max-width:370px;padding:30px 24px;text-align:center}
-.login .logo{width:68px;height:68px;border-radius:22px;background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;margin:0 auto 14px;box-shadow:0 10px 30px color-mix(in srgb,var(--b1) 40%,transparent)}
-.login .logo svg{width:34px;height:34px}
-.login h2{margin:0 0 4px;font-weight:800}
-.login input,.login select{text-align:center;padding:12px}
-.login #lp{letter-spacing:6px;font-size:18px}
 /* phone */
 @media(max-width:700px){
  header{padding:10px 12px;gap:8px}
@@ -141,11 +133,10 @@ db=db||{products:[],suppliers:[],customers:[],sales:[],purchases:[],expenses:[],
 const DEFMSG='سڵاو {name}، ئەمە بیرخستنەوەیەکی دۆستانەیە لە {shop}.\nقەرزی ماوەت: {debt}{inst}\nسوپاس بۆ هاوکاریت.';
 const DAYS=['یەکشەممە','دووشەممە','سێشەممە','چوارشەممە','پێنجشەممە','هەینی','شەممە'];
 function migrate(){db.set=Object.assign({rday:4,msg:DEFMSG,autoPrint:1,fbc:''},db.set);db.remind=db.remind||{}}migrate();
-const S={user:null,tab:'dash',cart:[],disc:0,paid:'',cid:0,inst:0,pl:[],psup:0};const V={};
-/* ---- session: دوای ڕیفرەیش لە هەمان شوێن دەمێنێتەوە ---- */
+const S={user:db.users[0]||{id:1,name:'بەڕێوەبەر',role:'admin'},tab:'dash',cart:[],disc:0,paid:'',cid:0,inst:0,pl:[],psup:0,fbErr:'',fbOk:0};const V={};
 const SK='arduexel_sess';
-function saveSess(){try{S.user?localStorage.setItem(SK,JSON.stringify({u:S.user.id,t:S.tab,c:S.pcat||null,b:S.pbrand||null,k:S.cart,d:S.disc,pd:S.paid,ci:S.cid,ins:S.inst,pl:S.pl,ps:S.psup})):localStorage.removeItem(SK)}catch(e){}}
-(function(){try{const s=JSON.parse(localStorage.getItem(SK)),u=s&&db.users.find(x=>x.id==s.u);if(u){S.user=u;if(s.t&&NAMES[s.t])S.tab=s.t;S.pcat=s.c||null;S.pbrand=s.b||null;const ok=l=>l&&db.products.some(p=>p.id==l.pid);if(Array.isArray(s.k))S.cart=s.k.filter(ok);S.disc=s.d||0;S.paid=s.pd||'';S.cid=s.ci||0;S.inst=s.ins||0;if(Array.isArray(s.pl))S.pl=s.pl.filter(ok);S.psup=s.ps||0}}catch(e){}})();
+function saveSess(){try{localStorage.setItem(SK,JSON.stringify({u:S.user?S.user.id:1,t:S.tab,c:S.pcat||null,b:S.pbrand||null,k:S.cart,d:S.disc,pd:S.paid,ci:S.cid,ins:S.inst,pl:S.pl,ps:S.psup}))}catch(e){}}
+(function(){try{const s=JSON.parse(localStorage.getItem(SK));if(s){const u=db.users.find(x=>x.id==s.u)||db.users[0];if(u)S.user=u;if(s.t&&NAMES[s.t])S.tab=s.t;S.pcat=s.c||null;S.pbrand=s.b||null;const ok=l=>l&&db.products.some(p=>p.id==l.pid);if(Array.isArray(s.k))S.cart=s.k.filter(ok);S.disc=s.d||0;S.paid=s.pd||'';S.cid=s.ci||0;S.inst=s.ins||0;if(Array.isArray(s.pl))S.pl=s.pl.filter(ok);S.psup=s.ps||0}}catch(e){}})();
 addEventListener('pagehide',saveSess);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSess()});
 const g=i=>document.getElementById(i),val=i=>g(i).value.trim(),num=i=>+g(i).value||0;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -158,7 +149,7 @@ const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
 const custBal=i=>sum(db.sales.filter(s=>s.cid==i),s=>net(s)-s.paid)-sum(db.payments.filter(p=>p.k=='c'&&p.o==i),p=>p.amt);
 const supBal=i=>sum(db.purchases.filter(s=>s.sid==i),s=>s.total-s.paid)-sum(db.payments.filter(p=>p.k=='s'&&p.o==i),p=>p.amt);
 const can=t=>S.user&&(S.user.role=='admin'||(S.user.perms||ROLES[S.user.role][1]).includes(t));
-function save(){try{localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('هەڵگرتن سەرکەوتوو نەبوو (شوێن پڕە)')}queueSync()}
+function save(){try{localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('هەڵگرتن سەرکەوتوو نەبوو (شوێن پڕە)')}queueSync(600)}
 const dlg=(h,t)=>g(t||'m').innerHTML=`<div class="ov"><div class="card dl">${h}</div></div>`;
 const cls=t=>g(t||'m').innerHTML='';
 const tb=(h,r)=>`<div class="tw"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.join('')}</table></div>`;
@@ -166,7 +157,6 @@ const kp=(l,v,c)=>`<div class="kp ${c||''}"><small>${l}</small><b>${v}</b></div>
 const fld=(id,l,v,t)=>`<label>${l}</label><input id="${id}" type="${t||'text'}" value="${esc(v)}">`;
 const pr=h=>{g('prt').innerHTML=h;setTimeout(()=>window.print(),50)};
 
-/* ---------- login / shell ---------- */
 /* ---------- icons / theme / toasts ---------- */
 const pp=(...d)=>d.map(x=>`<path d="${x}"/>`).join('');
 const ICONS={
@@ -180,7 +170,6 @@ const ICONS={
  usr:pp('M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z','m9 12 2 2 4-4'),
  set:pp('M20 7h-9','M14 17H5')+'<circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
  store:pp('m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7','M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8','M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4','M2 7h20','M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7'),
- out:pp('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4','m16 17 5-5-5-5','M21 12H9'),
  sun:'<circle cx="12" cy="12" r="4"/>'+pp('M12 2v2','M12 20v2','m4.93 4.93 1.41 1.41','m17.66 17.66 1.41 1.41','M2 12h2','M20 12h2','m6.34 17.66-1.41 1.41','m19.07 4.93-1.41 1.41'),
  moon:pp('M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'),
  auto:'<circle cx="12" cy="12" r="10"/>'+pp('M12 18a6 6 0 0 0 0-12v12z')};
@@ -189,19 +178,16 @@ const TH='arduexel_theme',THN={auto:'خۆکار',light:'ڕووناک',dark:'تا
 let theme='auto';try{theme=localStorage.getItem(TH)||'auto'}catch(e){}
 function applyTheme(){if(theme=='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',theme)}applyTheme();
 function toggleTheme(){theme={auto:'light',light:'dark',dark:'auto'}[theme];try{localStorage.setItem(TH,theme)}catch(e){}applyTheme();render();alert('ڕووکار: '+THN[theme])}
-window.alert=m=>{m=String(m);const b=g('toasts');if(!b)return;const t=document.createElement('div'),ms=2600+Math.min(m.length*40,4000);t.className='toast'+(/✓/.test(m)?' ok':/نەبوو|هەڵە|نییە|بنووسە|پێویست|ناناسرێتەوە|نەدۆزرایەوە|بەس|هەڵبژێرە|کار نەکرد|ئاگاداری/.test(m)?' err':'');t.textContent=m;t.onclick=()=>t.remove();b.appendChild(t);setTimeout(()=>t.classList.add('out'),ms);setTimeout(()=>t.remove(),ms+350)};
-function login(){g('app').innerHTML=`<div class="login"><div class="card"><div class="logo">${ic('store')}</div><h2>${esc(db.set.shop)}</h2><p style="margin:0 0 18px"><small>بۆ دەستپێکردن بچۆ ژوورەوە</small></p><select id="lu">${db.users.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select><input id="lp" type="password" inputmode="numeric" placeholder="پینکۆد" onkeydown="event.key=='Enter'&&doLogin()"><button class="pri" style="width:100%;margin-top:10px;padding:12px" onclick="doLogin()">چوونەژوورەوە</button>${db.users.length==1&&db.users[0].pin=='1234'?'<p style="margin:14px 0 0"><small>یەکەم جار: بەڕێوەبەر / 1234 (دوای چوونەژوورەوە بیگۆڕە)</small></p>':''}</div></div>`;setTimeout(()=>{const p=g('lp');p&&p.focus()},50)}
-function doLogin(){const u=db.users.find(u=>u.id==g('lu').value);if(u&&u.pin==g('lp').value){S.user=u;render()}else alert('پینکۆد هەڵەیە')}
-function render(){if(!S.user){saveSess();return login()}const tabs=ALL.filter(can);if(!can(S.tab))S.tab=tabs[0];saveSess();warmOcr();
-const on=navigator.onLine;
-g('app').innerHTML=`<header><div class="brand"><span class="logo">${ic('store')}</span><div><b>${esc(db.set.shop)}</b><small>${DAYS[new Date().getDay()]} · ${today()}</small></div></div><span class="sp"></span><span class="pill ${on?'':'off'}" title="${on?'ئۆنلاین':'ئۆفڵاین'}"><i></i><span>${on?'ئۆنلاین':'ئۆفڵاین'}${db.pend?' · چاوەڕێی سینک':''}</span></span><button class="ic" title="ڕووکار: ${THN[theme]}" onclick="toggleTheme()">${ic(theme=='auto'?'auto':theme=='dark'?'moon':'sun')}</button><div class="me"><span class="av">${esc(String(S.user.name).trim().charAt(0)||'?')}</span><span>${esc(S.user.name)}</span></div><button class="ic" title="دەرچوون" onclick="S.user=null;render()">${ic('out')}</button></header><nav>${tabs.map(t=>`<a class="${t==S.tab?'on':''}" onclick="goTab('${t}')">${ic(t)}<span>${NAMES[t]}</span></a>`).join('')}</nav><main><h2 class="pg">${ic(S.tab)}${NAMES[S.tab]}</h2>${V[S.tab]()}</main>`}
+window.alert=m=>{m=String(m);const b=g('toasts');if(!b)return;const t=document.createElement('div'),ms=2600+Math.min(m.length*40,4000);t.className='toast'+(/✓/.test(m)?' ok':/نەبوو|هەڵە|نییە|بنووسە|پێویست|ناناسرێتەوە|نەدۆزرایەوە|بەس|هەڵبژێرە|کار نەکرد|ئاگاداری|Firebase:/.test(m)?' err':'');t.textContent=m;t.onclick=()=>t.remove();b.appendChild(t);setTimeout(()=>t.classList.add('out'),ms);setTimeout(()=>t.remove(),ms+350)};
+function render(){if(!S.user)S.user=db.users[0]||{id:1,name:'بەڕێوەبەر',role:'admin'};const tabs=ALL.filter(can);if(!can(S.tab))S.tab=tabs[0];saveSess();warmOcr();
+const on=navigator.onLine,stTxt=!on?'ئۆفڵاین':S.fbErr?'هەڵەی سینک':S.fbOk?'ئۆنلاین · سینک ✓':'ئۆنلاین';
+g('app').innerHTML=`<header><div class="brand"><span class="logo">${ic('store')}</span><div><b>${esc(db.set.shop)}</b><small>${DAYS[new Date().getDay()]} · ${today()}</small></div></div><span class="sp"></span><span class="pill ${on&&!S.fbErr?'':'off'}" title="${esc(S.fbErr||stTxt)}"><i></i><span>${stTxt}${db.pend?' · چاوەڕێی سینک':''}</span></span><button class="ic" title="ڕووکار: ${THN[theme]}" onclick="toggleTheme()">${ic(theme=='auto'?'auto':theme=='dark'?'moon':'sun')}</button><div class="me"><span class="av">${esc(String(S.user.name).trim().charAt(0)||'?')}</span><span>${esc(S.user.name)}</span></div></header><nav>${tabs.map(t=>`<a class="${t==S.tab?'on':''}" onclick="goTab('${t}')">${ic(t)}<span>${NAMES[t]}</span></a>`).join('')}</nav><main><h2 class="pg">${ic(S.tab)}${NAMES[S.tab]}</h2>${S.fbErr?`<div class="card" style="border-color:var(--r)"><b class="low">⚠ کێشەی پەیوەندی بە Firebase:</b> <small dir="ltr">${esc(S.fbErr)}</small><br><small>دڵنیابە لە Firebase Console ← Firestore ← Rules یاسای <code>allow read, write: if true;</code> بڵاو کراوەتەوە.</small></div>`:''}${V[S.tab]()}</main>`}
 function goTab(t){S.tab=t;render();scrollTo(0,0)}
 
 /* ---------- barcode / OCR ---------- */
 let stream,scanOn,ocrGen=0,ocrP,ocrWarm=0;
 function warmOcr(){if(ocrWarm||S.ocr===false||!navigator.onLine||!['pos','prod','buy'].includes(S.tab))return;const n=navigator.connection;if(n&&(n.saveData||!/4g/.test(n.effectiveType||'4g')))return;ocrWarm=1;setTimeout(()=>getOcr().catch(()=>{ocrWarm=0}),5000)}
 let zr;function stopScan(){scanOn=false;ocrGen++;try{zr&&zr.reset()}catch(e){}zr=null;stream&&stream.getTracks().forEach(t=>t.stop());stream=null}
-/* خوێنەری ژمارە (ژمارەی ئاسایش / سیریاڵ، 4 بۆ 15 ژمارە) */
 const loadJs=u=>new Promise((a,b)=>{const s=document.createElement('script');s.src=u;s.onload=a;s.onerror=b;document.head.appendChild(s)});
 function getOcr(){return ocrP=ocrP||(async()=>{if(!window.Tesseract)await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');const w=await Tesseract.createWorker('eng');await w.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'7'});return w})().catch(e=>{ocrP=null;throw e})}
 function frameCrop(v){const w=v.videoWidth,h=v.videoHeight;if(!w)return null;const cw=w*.84,ch=h*.24,k=Math.min(1,800/cw),c=document.createElement('canvas');c.width=cw*k;c.height=ch*k;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.8)';x.drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,c.width,c.height);return c}
@@ -351,22 +337,21 @@ function saveUser(i){const o={name:val('un'),pin:val('up'),role:val('ur'),perms:
 
 /* ---------- settings / backup / sync ---------- */
 const parseCfg=t=>{const o={};String(t||'').replace(/(\w+)\s*:\s*["']([^"']*)["']/g,(_,k,v)=>o[k]=v);return o.apiKey&&o.projectId?o:null};
-const RULES=u=>`rules_version = '2';
+const RULES=()=>`rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /arduexel_business/{doc} {
-      allow read, write: if request.auth != null && request.auth.uid == "${u}";
+      allow read, write: if true;
     }
   }
 }`;
 function saveSet(){Object.assign(db.set,{autoPrint:g('sap').checked?1:0,rday:+g('srd').value,msg:g('smsg').value.trim()||DEFMSG});save();render();alert('هەڵگیرا ✓')}
 function saveFb(){const t=g('sfb').value.trim();if(t&&!parseCfg(t))return alert('config دروست نییە، دەبێت apiKey و projectId ی تێدا بێت');db.set.fbc=t;save();if(confirm('بۆ کارپێکردنی config ی نوێ پەڕەکە دووبارە دەکرێتەوە. ئێستا؟'))location.reload()}
-function fbLogin(){cloud.login(val('fe'),g('fp').value).then(()=>syncNow()).catch(e=>alert('Firebase: '+e.message))}
 V.set=()=>`<div class="grid2"><div class="card"><h3>⚙ گشتی</h3><label><input id="sap" type="checkbox" style="width:auto" ${db.set.autoPrint?'checked':''}> چاپی خۆکاری وەسڵ دوای فرۆشتن</label>
 <h3 style="margin-top:16px">📲 ئاگادارکردنەوەی قەرزاران</h3><label>ڕۆژی ئاگادارکردنەوە</label><select id="srd">${DAYS.map((x,k)=>`<option value="${k}" ${db.set.rday==k?'selected':''}>${x}</option>`).join('')}</select><label>دەقی پەیام</label><textarea id="smsg" rows="5">${esc(db.set.msg)}</textarea><small>{name} ناوی کڕیار · {debt} قەرزی ماوە · {inst} قیستی مانگانە · {shop} ناوی دوکان</small><br><button class="pri" onclick="saveSet()">هەڵگرتن</button></div>
 <div class="card"><h3>💾 باکئەپ و گەڕاندنەوە</h3><p><small>هەموو داتا لەسەر ئامێرەکەتە و بەبێ ئینتەرنێت کار دەکات. باکئەپ بە بەردەوامی بگرە.<br>دوایین باکئەپ: <b>${db.lastBk||'هیچ'}</b></small></p><button class="pri" onclick="backup()">⬇ داگرتنی باکئەپ</button><label>گەڕاندنەوە لە فایلی باکئەپ</label><input type="file" accept=".json" onchange="restore(this.files[0])"></div>${fbCard()}</div>`;
 function backup(){db.lastBk=today();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='arduexel-backup-'+today()+'.json';a.click();if(S.tab=='dash'||S.tab=='set')render()}
-function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.products||!d.users)throw 0;if(!confirm('داتای ئێستا دەگۆڕدرێت. بەردەوام؟'))return;db=d;migrate();save();S.user=null;render()}catch(e){alert('فایلی باکئەپ دروست نییە')}};r.readAsText(f)}
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.products||!d.users)throw 0;if(!confirm('داتای ئێستا دەگۆڕدرێت. بەردەوام؟'))return;db=d;migrate();save();render()}catch(e){alert('فایلی باکئەپ دروست نییە')}};r.readAsText(f)}
 /* ---------- two-way sync (merge) ---------- */
 const BK='arduexel_base';let BL={};try{BL=JSON.parse(localStorage.getItem(BK))||{}}catch(e){}
 const rem={};
@@ -377,15 +362,15 @@ const sortId=a=>a.slice().sort((x,y)=>x.id-y.id);
 const mkBL=(k,list)=>{const o={};list.forEach(r=>{o[r.id]=k=='products'?[hsh(r),canon(r)]:[hsh(r)]});return o};
 const fieldMerge=(b,l,r)=>{const o={};for(const f of new Set([...Object.keys(l),...Object.keys(r)])){const bb=canon(b[f]),ll=canon(l[f]),rr=canon(r[f]);o[f]=ll==rr?l[f]:ll==bb?r[f]:rr==bb?l[f]:l[f]}
  if(typeof l.qty=='number'&&typeof r.qty=='number'&&typeof b.qty=='number')o.qty=r.qty+(l.qty-b.qty);return o};
-function merge3(k,B,local,remote){B=B||{};const L=new Map(local.filter(o=>o&&o.id!=null).map(o=>[o.id,o])),R=new Map(remote.filter(o=>o&&o.id!=null).map(o=>[o.id,o])),out=[];let collide=0;
+function merge3(k,B,local,remote){B=B||{};const L=new Map(local.filter(o=>o&&o.id!=null).map(o=>[o.id,o])),R=new Map(remote.filter(o=>o&&o.id!=null).map(o=>[o.id,o])),out=[];
  for(const id of new Set([...L.keys(),...R.keys()])){const l=L.get(id),r=R.get(id),b=B[id];
   if(l&&r){const hl=hsh(l),hr=hsh(r);
    if(b&&hl!=b[0]&&hr!=b[0])out.push(k=='products'&&b[1]?fieldMerge(JSON.parse(b[1]),l,r):l);
-   else if(hl==hr)out.push(l);else if(!b){collide++;out.push(l)}
+   else if(hl==hr)out.push(l);else if(!b)out.push(r);
    else{if(hl!=b[0])out.push(l);else out.push(r)}}
   else if(l){if(!b||hsh(l)!=b[0])out.push(l)}
   else if(r){if(!b||hsh(r)!=b[0])out.push(r)}}
- return {list:sortId(out),collide}}
+ return {list:sortId(out),collide:0}}
 const SAMEK={products:o=>o.code?'c:'+o.code:'n:'+o.name,suppliers:o=>o.name,customers:o=>o.name,users:o=>o.name,sales:o=>o.date,purchases:o=>o.date,expenses:o=>o.date+'|'+o.title,payments:o=>o.date+'|'+o.k};
 function reidLocal(k,a,b){
  if(k=='products'){[...db.sales,...db.purchases].forEach(s=>(s.items||[]).forEach(i=>{if(i.pid==a)i.pid=b}));S.cart.forEach(l=>{if(l.pid==a)l.pid=b});S.pl.forEach(l=>{if(l.pid==a)l.pid=b})}
@@ -402,7 +387,6 @@ async function syncCore(io){const res={changed:false,blocked:[]};
   const remote=rs?JSON.parse(rs):[];
   if(!B&&!remote.length&&!local.length){BL[k]={};continue}
   const m=merge3(k,B,local,remote);
-  if(!B&&m.collide){res.blocked.push(k);continue}
   let final=m.list;
   if(canon(sortId(remote))!==canon(m.list)){final=await io.tx(k,rm=>merge3(k,B,local,rm).list);rem[k]=JSON.stringify(final)}
   const cur=db[k],keep=new Set(),out=[];
@@ -411,39 +395,42 @@ async function syncCore(io){const res={changed:false,blocked:[]};
   const fin=sortId(out);if(canon(fin)!==canon(sortId(cur))){db[k]=fin;res.changed=true}
   BL[k]=mkBL(k,final)}
  saveBL();return res}
-function refreshUI(){if(!S.user)return;S.cart=S.cart.filter(l=>P(l.pid));S.pl=S.pl.filter(l=>P(l.pid));const u=db.users.find(x=>x.id==S.user.id);if(!u){S.user=null;return render()}S.user=u;
+function refreshUI(){S.cart=S.cart.filter(l=>P(l.pid));S.pl=S.pl.filter(l=>P(l.pid));const u=db.users.find(x=>x.id==S.user.id)||db.users[0];if(u)S.user=u;
  const busy=()=>g('m').innerHTML||g('m2').innerHTML||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
  const go=n=>{if(!busy())render();else if(n>0)setTimeout(()=>go(n-1),3000)};go(5)}
-const FBN={products:'کاڵاکان',suppliers:'دابینکەران',customers:'کڕیاران',sales:'فرۆشتن',purchases:'کڕین',expenses:'خەرجی',payments:'پارەدان',users:'کارمەندان'};
 let syncing=0,syncAgain=0;
-let st;function queueSync(ms){clearTimeout(st);if(!db.set.sync&&!window.cloud)return;if(navigator.onLine)st=setTimeout(syncNow,ms||5000);else db.pend=1}
-async function syncNow(m){if(window.cloud){if(!window.fbUser){if(m)alert('سەرەتا لە ڕێکخستن ← Firebase بچۆ ژوورەوە');return}if(syncing){syncAgain=1;return}syncing=1;try{const r=await cloud.sync();if(r.changed||db.pend){db.pend=0;try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}if(r.changed)refreshUI();if(m)alert('سینک تەواو بوو ✓')}catch(e){db.pend=1;if(m)alert('Firebase: '+e.message)}finally{syncing=0;if(syncAgain){syncAgain=0;queueSync(500)}}return}if(!db.set.sync){if(m)alert('ناونیشانی سینک نەنووسراوە');return}try{const r=await fetch(db.set.sync,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)});if(!r.ok)throw 0;db.pend=0;localStorage.setItem(K,JSON.stringify(db));if(m)alert('سینک سەرکەوتوو بوو')}catch(e){db.pend=1;if(m)alert('سینک سەرکەوتوو نەبوو')}}
-addEventListener('online',()=>{S.user&&render();if(db.pend)syncNow()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.fbUser)queueSync(300)});addEventListener('offline',()=>S.user&&render());
+let st;function queueSync(ms){clearTimeout(st);if(!db.set.sync&&!window.cloud)return;if(navigator.onLine)st=setTimeout(syncNow,ms||1000);else db.pend=1}
+async function syncNow(m){if(window.cloud){if(syncing){syncAgain=1;return}syncing=1;try{const r=await cloud.sync();const hadErr=!!S.fbErr||!S.fbOk;S.fbErr='';S.fbOk=1;if(r.changed||db.pend){db.pend=0;try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}if(r.changed||hadErr)refreshUI();if(m)alert('سینک تەواو بوو ✓')}catch(e){db.pend=1;S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));refreshUI();if(m)alert('Firebase: '+S.fbErr)}finally{syncing=0;if(syncAgain){syncAgain=0;queueSync(500)}}return}if(!db.set.sync){if(m)alert('ناونیشانی سینک نەنووسراوە');return}try{const r=await fetch(db.set.sync,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)});if(!r.ok)throw 0;db.pend=0;localStorage.setItem(K,JSON.stringify(db));if(m)alert('سینک سەرکەوتوو بوو')}catch(e){db.pend=1;if(m)alert('سینک سەرکەوتوو نەبوو')}}
+addEventListener('online',()=>{render();syncNow()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.cloud)queueSync(300)});addEventListener('offline',()=>render());
 render();
-async function cloudPush(){if(!window.cloud||!window.fbUser)return alert('سەرەتا بچۆ ژوورەوە');if(!confirm('داتای ئەم ئامێرە دەبێتە داتای سەرەکی و داتای Firebase دەگۆڕێت. بەردەوام؟'))return;try{await cloud.forcePush();alert('داتا نێردرا ✓')}catch(e){alert('Firebase: '+e.message)}}
-function fbCard(){const u=window.fbUser;return `<div class="card"><h3>☁ Firebase — هاوکاتکردنی ئامێرەکان</h3>${!window.cloud?'<p><small>Firebase ئامادە نییە (ئینتەرنێت پێویستە)</small></p>':u?`<p><small>چووییتە ژوورەوە وەک: <b dir="ltr">${esc(u.email||'')}</b></small></p><div class="bar"><button class="pri" onclick="syncNow(1)">🔄 سینک ئێستا</button><button onclick="cloud.logout()">دەرچوون</button></div><p><small>سینک خۆکارە — هیچ شتێک نییە بیکەیت.</small></p><details><summary><small>پێشکەوتوو</small></summary><div class="bar"><button onclick="cloudPush()">⬆ ناردنی ڕەها</button><button onclick="cloudPull()">⬇ هێنان</button></div></details><details><summary><small>Rules ی Firestore</small></summary><pre dir="ltr" style="white-space:pre-wrap;font-size:12px">${esc(RULES(u.uid))}</pre></details>`:`<label>ئیمەیڵ</label><input id="fe" type="email" dir="ltr"><label>وشەی نهێنی</label><input id="fp" type="password" dir="ltr"><button class="pri" style="margin-top:10px" onclick="fbLogin()">چوونەژوورەوە</button>`}<details style="margin-top:10px"><summary><small>Config ی Firebase (ئارەزوومەندانە)</small></summary><textarea id="sfb" rows="5" dir="ltr">${esc(db.set.fbc||'')}</textarea><button onclick="saveFb()">هەڵگرتنی config</button></details></div>`}
+async function cloudPush(){if(!window.cloud)return alert('Firebase ئامادە نییە');if(!confirm('داتای ئەم ئامێرە دەبێتە داتای سەرەکی و داتای Firebase دەگۆڕێت. بەردەوام؟'))return;try{await cloud.forcePush();S.fbErr='';S.fbOk=1;render();alert('داتا نێردرا ✓')}catch(e){S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));render();alert('Firebase: '+S.fbErr)}}
+function fbCard(){return `<div class="card"><h3>☁ Firebase — هاوکاتکردنی ڕاستەوخۆ</h3>${!window.cloud?'<p><small>Firebase ئامادە نییە (ئینتەرنێت پێویستە)</small></p>':`<p><small>چالاکە بەبێ چوونەژوورەوەی ئەکاونت — لە هەر شوێنێک بکرێتەوە ڕاستەوخۆ داتاکان دەهێنێت و دەینێرێت.</small></p>${S.fbErr?`<p class="low"><small dir="ltr">هەڵە: ${esc(S.fbErr)}</small></p>`:S.fbOk?'<p style="color:var(--g)"><small>پەیوەندی بە Firestore سەرکەوتووە ✓</small></p>':''}<div class="bar"><button class="pri" onclick="syncNow(1)">🔄 سینک ئێستا</button></div><details><summary><small>پێشکەوتوو</small></summary><div class="bar"><button onclick="cloudPush()">⬆ ناردنی ڕەها</button><button onclick="cloudPull()">⬇ هێنان</button></div></details><details><summary><small>Rules ی Firestore</small></summary><pre dir="ltr" style="white-space:pre-wrap;font-size:12px">${esc(RULES())}</pre></details>`}<details style="margin-top:10px"><summary><small>Config ی Firebase (ئارەزوومەندانە)</small></summary><textarea id="sfb" rows="5" dir="ltr">${esc(db.set.fbc||'')}</textarea><button onclick="saveFb()">هەڵگرتنی config</button></details></div>`}
 const CK=['products','suppliers','customers','sales','purchases','expenses','payments','users'];
 async function cloudPull(){if(!window.cloud)return alert('Firebase ئامادە نییە (ئینتەرنێت پێویستە)');if(!confirm('داتای ئەم ئامێرە بە داتای Firebase دەگۆڕدرێت. بەردەوام؟'))return;
-try{const o=await cloud.pull();if(!o.products)return alert('هیچ داتایەک لە Firebase نییە');CK.forEach(k=>{if(o[k])db[k]=JSON.parse(o[k].data)});if(o.meta){const m=JSON.parse(o.meta.data);db.set=Object.assign(db.set,m.set);db.seq=Math.max(db.seq,m.seq)}migrate();CK.forEach(k=>{BL[k]=mkBL(k,db[k]);if(o[k])rem[k]=o[k].data});saveBL();save();S.user=null;render();alert('داتا هێنرا ✓')}catch(e){alert('Firebase: '+e.message)}}
+try{const o=await cloud.pull();if(!o.products)return alert('هیچ داتایەک لە Firebase نییە');CK.forEach(k=>{if(o[k])db[k]=JSON.parse(o[k].data)});if(o.meta){const m=JSON.parse(o.meta.data);db.set=Object.assign(db.set,m.set);db.seq=Math.max(db.seq,m.seq)}migrate();CK.forEach(k=>{BL[k]=mkBL(k,db[k]);if(o[k])rem[k]=o[k].data});saveBL();save();S.fbErr='';S.fbOk=1;render();alert('داتا هێنرا ✓')}catch(e){S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));render();alert('Firebase: '+S.fbErr)}}
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,doc,setDoc,getDoc,getDocs,collection,runTransaction,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const app=initializeApp(parseCfg(db.set.fbc)||{apiKey:"AIzaSyCuf_6tebOLgddWUsWjuz-QAY5zCRQDhxc",authDomain:"smart-attendance-system-db51a.firebaseapp.com",projectId:"smart-attendance-system-db51a",storageBucket:"smart-attendance-system-db51a.firebasestorage.app",messagingSenderId:"293108861060",appId:"1:293108861060:web:001a4e56d1e04c756b1ad1"});
-const fs=getFirestore(app),auth=getAuth(app),COL='arduexel_business';
-let unsubSnap=null;
-onAuthStateChanged(auth,u=>{window.fbUser=u;
- if(u&&!unsubSnap){unsubSnap=onSnapshot(collection(fs,COL),snap=>{let ch=0;snap.docChanges().forEach(c=>{const id=c.doc.id,d=c.doc.data().data;if(CK.includes(id)&&rem[id]!==d){rem[id]=d;ch=1}});if(ch)queueSync(800)},()=>{})}
- else if(!u&&unsubSnap){unsubSnap();unsubSnap=null;for(const k in rem)delete rem[k]}
- if(u)queueSync(500);
- if(S.user&&S.tab=='set'&&!g('m').innerHTML)render()});
+const fs=getFirestore(app),COL='arduexel_business';
+onSnapshot(collection(fs,COL),snap=>{
+ const hadErr=!!S.fbErr||!S.fbOk;S.fbErr='';S.fbOk=1;
+ let ch=0;
+ snap.docChanges().forEach(c=>{
+  const id=c.doc.id,d=c.doc.data().data;
+  if(CK.includes(id)&&rem[id]!==d){rem[id]=d;ch=1}
+ });
+ if(ch)queueSync(200);
+ else if(hadErr)refreshUI();
+},e=>{
+ S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));
+ refreshUI();
+});
 window.cloud={
  sync:()=>syncCore({get:async k=>{const s=await getDoc(doc(fs,COL,k));return s.exists()?s.data().data:null},tx:(k,fn)=>Promise.race([runTransaction(fs,async t=>{const ref=doc(fs,COL,k),s=await t.get(ref),out=fn(s.exists()?JSON.parse(s.data().data||'[]'):[]);t.set(ref,{data:JSON.stringify(out),updated:tz()});return out}),new Promise((_,r)=>setTimeout(()=>r(new Error('کات تەواو بوو — ئینتەرنێت خاوە')),20000))])}),
  async forcePush(){const u=tz();await Promise.all([...CK.map(k=>setDoc(doc(fs,COL,k),{data:JSON.stringify(db[k]),updated:u})),setDoc(doc(fs,COL,'meta'),{data:JSON.stringify({set:db.set,seq:db.seq}),updated:u})]);CK.forEach(k=>{BL[k]=mkBL(k,db[k]);rem[k]=JSON.stringify(db[k])});saveBL()},
- async pull(){const r=await getDocs(collection(fs,COL)),o={};r.forEach(d=>o[d.id]=d.data());return o},
- login:(e,p)=>signInWithEmailAndPassword(auth,e,p),
- logout:()=>signOut(auth)
+ async pull(){const r=await getDocs(collection(fs,COL)),o={};r.forEach(d=>o[d.id]=d.data());return o}
 };
-if(db.pend&&navigator.onLine)syncNow();
+syncNow();
 </script></body></html>
