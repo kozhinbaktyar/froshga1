@@ -56,7 +56,43 @@ const ICONS={
  rep:pp('M3 3v18h18','M18 17V9','M13 17V5','M8 17v-3'),
  usr:pp('M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z','m9 12 2 2 4-4'),
  set:pp('M20 7h-9','M14 17H5')+'<circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
- store:pp('m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7','M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8','M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4','M2 7h20','M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7'),
+ store:pp('m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7','M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8','M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4','M2 7h20','M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7'),const K='arduexel_biz';
+const ALL=['dash','pos','prod','buy','cust','exp','rep','usr','set'];
+const NAMES={dash:'داشبۆرد',pos:'فرۆشتن',prod:'کاڵاکان',buy:'کڕین',cust:'کڕیار و قەرز',exp:'خەرجی',rep:'ڕاپۆرت',usr:'کارمەندان',set:'ڕێکخستن'};
+const ROLES={admin:['بەڕێوەبەر',ALL],cashier:['کاشێر',['pos','cust']],stock:['کۆگاوان',['dash','prod','buy']],acc:['ژمێریار',['dash','exp','rep','cust']]};
+let db=null;try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
+db=db||{products:[],suppliers:[],customers:[],sales:[],purchases:[],expenses:[],payments:[],users:[{id:1,name:'بەڕێوەبەر',pin:'1234',role:'admin'}],set:{shop:'ARDUEXEL BUSINESS',cur:'IQD',sync:''},seq:2};
+const DEFMSG='سڵاو {name}، ئەمە بیرخستنەوەیەکی دۆستانەیە لە {shop}.\nقەرزی ماوەت: {debt}{inst}\nسوپاس بۆ هاوکاریت.';
+const DAYS=['یەکشەممە','دووشەممە','سێشەممە','چوارشەممە','پێنجشەممە','هەینی','شەممە'];
+function migrate(){db.set=Object.assign({rday:4,msg:DEFMSG,autoPrint:1,fbc:''},db.set);db.remind=db.remind||{}}migrate();
+const NK=['customers','suppliers','products'];
+const vis=s=>String(s==null?'':(typeof s=='object'?'':s)).replace(/[\s\u00ad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\uffa0]/g,'');
+function clean(k,a){
+  a=(Array.isArray(a)?a:[]).filter(o=>o&&typeof o=='object'&&!Array.isArray(o)&&o.id!=null);
+  if(k=='customers')return a.filter(o=>vis(o.name)||vis(o.phone));
+  if(NK.includes(k))return a.filter(o=>vis(o.name));
+  return a;
+}
+['products','suppliers','customers','sales','purchases','expenses','payments'].forEach(k=>db[k]=clean(k,db[k]||[]));
+db.users=clean('users',db.users);
+if(!db.users.length)db.users=[{id:1,name:'بەڕێوەبەر',pin:'1234',role:'admin'}];
+try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}
+const S={user:db.users[0]||{id:1,name:'بەڕێوەبەر',role:'admin'},tab:'dash',cart:[],disc:0,paid:'',cid:0,inst:0,pl:[],psup:0,fbErr:'',fbOk:0};const V={};
+const SK='arduexel_sess';
+function saveSess(){try{localStorage.setItem(SK,JSON.stringify({u:S.user?S.user.id:1,t:S.tab,c:S.pcat||null,b:S.pbrand||null,k:S.cart,d:S.disc,pd:S.paid,ci:S.cid,ins:S.inst,pl:S.pl,ps:S.psup}))}catch(e){}}
+(function(){try{const s=JSON.parse(localStorage.getItem(SK));if(s){const u=db.users.find(x=>String(x.id)==String(s.u))||db.users[0];if(u)S.user=u;if(s.t&&NAMES[s.t])S.tab=s.t;S.pcat=s.c||null;S.pbrand=s.b||null;const ok=l=>l&&db.products.some(p=>String(p.id)==String(l.pid));if(Array.isArray(s.k))S.cart=s.k.filter(ok);S.disc=s.d||0;S.paid=s.pd||'';S.cid=s.ci||0;S.inst=s.ins||0;if(Array.isArray(s.pl))S.pl=s.pl.filter(ok);S.psup=s.ps||0}}catch(e){}})();
+addEventListener('pagehide',saveSess);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSess()});
+const g=i=>document.getElementById(i),val=i=>g(i).value.trim(),num=i=>+g(i).value||0;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(+n||0).toLocaleString('en-US'),money=n=>fmt(n)+' '+db.set.cur;
+const tz=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString(),today=()=>tz().slice(0,10);
+let _lid=0;const nid=()=>(_lid=Math.max(_lid+1,Date.now()*1000+Math.floor(Math.random()*1000)));
+const sameId=(a,b)=>String(a)==String(b);
+const P=i=>db.products.find(p=>sameId(p.id,i)),C=i=>db.customers.find(p=>sameId(p.id,i)),SP=i=>db.suppliers.find(p=>sameId(p.id,i));
+const net=s=>s.total-s.disc;
+const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
+const custBal=i=>sum(db.sales.filter(s=>sameId(s.cid,i)),s=>net(s)-s.paid)-sum(db.payments.filter(p=>p.k=='c'&&sameId(p.o,i)),p=>p.amt);
+try{const o=await cloud.pull();if(!o||!o.products)return alert('هیچ داتایەک لە Realtime Database نییە');CK.forEach(k=>{if(o[k])db[k]=clean(k,JSON.parse(o[k].data))});if(o.meta){const m=JSON.parse(o.meta.data);db.set=Object.assign(db.set,m.set);db.seq=Math.max(db.seq,m.seq)}migrate();CK.forEach(k=>{BL[k]=mkBL(k,db[k]);if(o[k])rem[k]=JSON.stringify(db[k])});saveBL();save();S.fbErr='';S.fbOk=1;render();alert('داتا هێنرا ✓')}catch(e){S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));render();alert('Firebase: '+S.fbErr)}}
  sun:'<circle cx="12" cy="12" r="4"/>'+pp('M12 2v2','M12 20v2','m4.93 4.93 1.41 1.41','m17.66 17.66 1.41 1.41','M2 12h2','M20 12h2','m6.34 17.66-1.41 1.41','m19.07 4.93-1.41 1.41'),
  moon:pp('M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'),
  auto:'<circle cx="12" cy="12" r="10"/>'+pp('M12 18a6 6 0 0 0 0-12v12z')};
@@ -287,7 +323,43 @@ async function delCust(i){
 }
 
 function clearDebt(i){const c=C(i),b=custBal(i);if(!c||!b)return;if(!confirm('حسابی «'+c.name+'» ('+money(b)+') بکرێتە سفر؟'))return;db.payments.push({id:nid(),k:'c',o:c.id,amt:b,date:tz(),note:'سڕینەوەی قەرز'});save();cls();render()}
-function delPay(id,i){if(!confirm('ئەم پارەدانە بسڕدرێتەوە؟'))return;db.payments=db.payments.filter(p=>!sameId(p.id,id));if(BL.payments)delete BL.payments[String(id)];saveBL();save();render();stmt(i)}
+function delPay(id,i){if(!confirm('ئەم پارەدانە بسڕدرێتەوە؟'))return;db.payments=db.payments.filter(p=>!sameId(p.id,id));if(BL.payments)delete BL.payments[String(id)];saveBL();save();render();stmt(i)}const K='arduexel_biz';
+const ALL=['dash','pos','prod','buy','cust','exp','rep','usr','set'];
+const NAMES={dash:'داشبۆرد',pos:'فرۆشتن',prod:'کاڵاکان',buy:'کڕین',cust:'کڕیار و قەرز',exp:'خەرجی',rep:'ڕاپۆرت',usr:'کارمەندان',set:'ڕێکخستن'};
+const ROLES={admin:['بەڕێوەبەر',ALL],cashier:['کاشێر',['pos','cust']],stock:['کۆگاوان',['dash','prod','buy']],acc:['ژمێریار',['dash','exp','rep','cust']]};
+let db=null;try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
+db=db||{products:[],suppliers:[],customers:[],sales:[],purchases:[],expenses:[],payments:[],users:[{id:1,name:'بەڕێوەبەر',pin:'1234',role:'admin'}],set:{shop:'ARDUEXEL BUSINESS',cur:'IQD',sync:''},seq:2};
+const DEFMSG='سڵاو {name}، ئەمە بیرخستنەوەیەکی دۆستانەیە لە {shop}.\nقەرزی ماوەت: {debt}{inst}\nسوپاس بۆ هاوکاریت.';
+const DAYS=['یەکشەممە','دووشەممە','سێشەممە','چوارشەممە','پێنجشەممە','هەینی','شەممە'];
+function migrate(){db.set=Object.assign({rday:4,msg:DEFMSG,autoPrint:1,fbc:''},db.set);db.remind=db.remind||{}}migrate();
+const NK=['customers','suppliers','products'];
+const vis=s=>String(s==null?'':(typeof s=='object'?'':s)).replace(/[\s\u00ad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\uffa0]/g,'');
+function clean(k,a){
+  a=(Array.isArray(a)?a:[]).filter(o=>o&&typeof o=='object'&&!Array.isArray(o)&&o.id!=null);
+  if(k=='customers')return a.filter(o=>vis(o.name)||vis(o.phone));
+  if(NK.includes(k))return a.filter(o=>vis(o.name));
+  return a;
+}
+['products','suppliers','customers','sales','purchases','expenses','payments'].forEach(k=>db[k]=clean(k,db[k]||[]));
+db.users=clean('users',db.users);
+if(!db.users.length)db.users=[{id:1,name:'بەڕێوەبەر',pin:'1234',role:'admin'}];
+try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}
+const S={user:db.users[0]||{id:1,name:'بەڕێوەبەر',role:'admin'},tab:'dash',cart:[],disc:0,paid:'',cid:0,inst:0,pl:[],psup:0,fbErr:'',fbOk:0};const V={};
+const SK='arduexel_sess';
+function saveSess(){try{localStorage.setItem(SK,JSON.stringify({u:S.user?S.user.id:1,t:S.tab,c:S.pcat||null,b:S.pbrand||null,k:S.cart,d:S.disc,pd:S.paid,ci:S.cid,ins:S.inst,pl:S.pl,ps:S.psup}))}catch(e){}}
+(function(){try{const s=JSON.parse(localStorage.getItem(SK));if(s){const u=db.users.find(x=>String(x.id)==String(s.u))||db.users[0];if(u)S.user=u;if(s.t&&NAMES[s.t])S.tab=s.t;S.pcat=s.c||null;S.pbrand=s.b||null;const ok=l=>l&&db.products.some(p=>String(p.id)==String(l.pid));if(Array.isArray(s.k))S.cart=s.k.filter(ok);S.disc=s.d||0;S.paid=s.pd||'';S.cid=s.ci||0;S.inst=s.ins||0;if(Array.isArray(s.pl))S.pl=s.pl.filter(ok);S.psup=s.ps||0}}catch(e){}})();
+addEventListener('pagehide',saveSess);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSess()});
+const g=i=>document.getElementById(i),val=i=>g(i).value.trim(),num=i=>+g(i).value||0;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(+n||0).toLocaleString('en-US'),money=n=>fmt(n)+' '+db.set.cur;
+const tz=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString(),today=()=>tz().slice(0,10);
+let _lid=0;const nid=()=>(_lid=Math.max(_lid+1,Date.now()*1000+Math.floor(Math.random()*1000)));
+const sameId=(a,b)=>String(a)==String(b);
+const P=i=>db.products.find(p=>sameId(p.id,i)),C=i=>db.customers.find(p=>sameId(p.id,i)),SP=i=>db.suppliers.find(p=>sameId(p.id,i));
+const net=s=>s.total-s.disc;
+const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
+const custBal=i=>sum(db.sales.filter(s=>sameId(s.cid,i)),s=>net(s)-s.paid)-sum(db.payments.filter(p=>p.k=='c'&&sameId(p.o,i)),p=>p.amt);
+try{const o=await cloud.pull();if(!o||!o.products)return alert('هیچ داتایەک لە Realtime Database نییە');CK.forEach(k=>{if(o[k])db[k]=clean(k,JSON.parse(o[k].data))});if(o.meta){const m=JSON.parse(o.meta.data);db.set=Object.assign(db.set,m.set);db.seq=Math.max(db.seq,m.seq)}migrate();CK.forEach(k=>{BL[k]=mkBL(k,db[k]);if(o[k])rem[k]=JSON.stringify(db[k])});saveBL();save();S.fbErr='';S.fbOk=1;render();alert('داتا هێنرا ✓')}catch(e){S.fbErr=(e&&e.code?e.code+': ':'')+(e&&e.message||String(e));render();alert('Firebase: '+S.fbErr)}}
 function saveCust(i){
   const o={name:val('cn'),phone:val('cph')};
   if(!vis(o.name))return alert('ناو بنووسە');
